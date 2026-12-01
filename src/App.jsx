@@ -284,7 +284,7 @@ export default function App() {
                 not change the timetable — it only delays or advances when each
                 bell rings.
               </p>
-              <div className="field-row" style={{ gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+              <div className="field-row" style={{ gap: "8px", alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap" }}>
                 <label className="field" style={{ flex: 1, minWidth: 140 }}>
                   <span>Minutes offset</span>
                   <input
