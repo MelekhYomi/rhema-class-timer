@@ -275,7 +275,7 @@ export default function App() {
           <p className="--my">The time is synced to the local time on this device.</p>
 
           {active && (
-            <div className="card --mt" style={{ borderColor: "#e11d48" }}>
+            <div className="card --mt" style={{ width: "100%", borderColor: "#e11d48" }}>
               <h4 style={{ color: "#e11d48", margin: "0 0 8px 0" }}>
                 Bell time offset
               </h4>
