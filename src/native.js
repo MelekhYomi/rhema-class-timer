@@ -16,6 +16,7 @@ import { KeepAwake } from "@capacitor-community/keep-awake";
 import { toSeconds } from "./schedules";
 import { secondsOfDay } from "./bell";
 import { dateKey, formatBellTime, recordingNotificationId } from "./recording";
+import { bellOffsetSeconds } from "./bellOffset";
 import {
   cancelAllRecordingSpeech,
   cancelRecordingSpeech,
@@ -170,9 +171,13 @@ async function scheduleRemaining() {
 
   const notifications = getActiveBells()
     .map((bell, index) => ({ bell, index }))
-    .filter(({ bell }) => toSeconds(bell.time) > nowSec)
+    // Apply the persisted bell-time offset so background notifications ring at
+    // the shifted time (positive = later, negative = earlier). Defaults to 0.
+    .filter(({ bell }) => toSeconds(bell.time) + bellOffsetSeconds() > nowSec)
     .map(({ bell, index }) => {
-      const at = new Date(midnight.getTime() + toSeconds(bell.time) * 1000);
+      const offsetSec = bellOffsetSeconds();
+      const bellSec = toSeconds(bell.time) + offsetSec;
+      const at = new Date(midnight.getTime() + bellSec * 1000);
 
       if (bell.recording) {
         speech.push({

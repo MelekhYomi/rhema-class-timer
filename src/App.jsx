@@ -15,6 +15,7 @@ import { playSound, playSoundAndWait, unlockAudio, dueBells, secondsOfDay } from
 import { initNative, isNative, onRecordingAlert, clearRecordingNotification } from "./native";
 import { speakRecordingCue } from "./speech";
 import { acknowledgeCue, makeAlert, recentUnacknowledgedCue } from "./recording";
+import { loadBellOffsetMinutes, saveBellOffsetMinutes, bellOffsetSeconds, formatOffsetSign } from "./bellOffset";
 import RecordingAlert from "./RecordingAlert";
 import FeedbackDialog from "./FeedbackDialog";
 import UpdateDialog from "./UpdateDialog";
@@ -47,6 +48,7 @@ export default function App() {
   const [updateResult, setUpdateResult] = useState(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [version, setVersion] = useState(APP_VERSION);
+  const [bellOffsetMinutes, setBellOffsetMinutes] = useState(() => loadBellOffsetMinutes());
   const prevSec = useRef(null);
   const pageRef = useRef(page);
   pageRef.current = page;
@@ -77,8 +79,12 @@ export default function App() {
   const checkRecentRecordingCue = useCallback(() => {
     const activePage = pages[pageRef.current];
     if (!activePage) return;
-    enqueueRecordingAlert(recentUnacknowledgedCue(activePage.bells));
-  }, [enqueueRecordingAlert]);
+    // Shift the reference "now" back by the offset so a cue whose bell was
+    // delayed/advanced is still detected within the 12-minute window.
+    const offsetSec = bellOffsetMinutes * 60;
+    const adjustedNow = new Date(Date.now() - offsetSec * 1000);
+    enqueueRecordingAlert(recentUnacknowledgedCue(activePage.bells, adjustedNow));
+  }, [enqueueRecordingAlert, bellOffsetMinutes]);
 
   const runUpdateCheck = useCallback(async () => {
     setCheckingUpdate(true);
@@ -103,6 +109,22 @@ export default function App() {
     }
   }, [page]);
 
+  // Persist the bell offset so it survives closing and reopening the app.
+  useEffect(() => {
+    try {
+      saveBellOffsetMinutes(bellOffsetMinutes);
+    } catch {
+      // storage unavailable
+    }
+  }, [bellOffsetMinutes]);
+
+  const changeBellOffset = (delta) => {
+    setBellOffsetMinutes((current) => {
+      const next = current + delta;
+      return Math.min(120, Math.max(-120, next));
+    });
+  };
+
   // Clock + bell engine.
   useEffect(() => {
     const tick = () => {
@@ -112,7 +134,11 @@ export default function App() {
         setNow(d);
         const active = pages[pageRef.current];
         if (active) {
-          for (const bell of dueBells(active.bells, prevSec.current, sec)) {
+          // Bell-time offset layer: shifts every bell by the configured minutes
+          // without touching the timetable itself. Positive = later, negative = earlier.
+          const offsetSec = bellOffsetMinutes * 60;
+          const effPrev = prevSec.current == null ? null : prevSec.current - offsetSec;
+          for (const bell of dueBells(active.bells, effPrev, sec - offsetSec)) {
             const playback = playSoundAndWait(bell.sound);
             playback.catch(() => setAudioLocked(true));
             // Android only: let the bell finish, then announce the recording cue.
@@ -247,6 +273,64 @@ export default function App() {
             <b>NOTE:</b> Please keep this {isNative || window.electron ? "app" : "page"} open.
           </h4>
           <p className="--my">The time is synced to the local time on this device.</p>
+
+          {active && (
+            <div className="card --mt" style={{ borderColor: "#e11d48" }}>
+              <h4 style={{ color: "#e11d48", margin: "0 0 8px 0" }}>
+                Bell time offset
+              </h4>
+              <p className="--my" style={{ margin: "0 0 10px 0", fontSize: "0.92em", opacity: 0.9 }}>
+                Shift every bell in this schedule by the minutes below. This does
+                not change the timetable — it only delays or advances when each
+                bell rings.
+              </p>
+              <div className="field-row" style={{ gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+                <label className="field" style={{ flex: 1, minWidth: 140 }}>
+                  <span>Minutes offset</span>
+                  <input
+                    type="number"
+                    min={-120}
+                    max={120}
+                    value={bellOffsetMinutes}
+                    onChange={(e) => {
+                      const v = parseInt(e.target.value, 10);
+                      if (Number.isFinite(v)) setBellOffsetMinutes(Math.min(120, Math.max(-120, v)));
+                    }}
+                  />
+                  <small>{bellOffsetMinutes > 0 ? "delay" : bellOffsetMinutes < 0 ? "advance" : "none"}</small>
+                </label>
+                <button
+                  className="--btn --btn-secondary"
+                  type="button"
+                  onClick={() => changeBellOffset(-5)}
+                  disabled={bellOffsetMinutes <= -120}
+                >
+                  − 5 min
+                </button>
+                <button
+                  className="--btn --btn-secondary"
+                  type="button"
+                  onClick={() => changeBellOffset(5)}
+                  disabled={bellOffsetMinutes >= 120}
+                >
+                  + 5 min
+                </button>
+                <button
+                  className="--btn --btn-ghost"
+                  type="button"
+                  onClick={() => setBellOffsetMinutes(0)}
+                  disabled={bellOffsetMinutes === 0}
+                >
+                  Reset
+                </button>
+              </div>
+              <p className="--my" style={{ margin: 0, fontSize: "0.88em", opacity: 0.85 }}>
+                Current offset: <b>{formatOffsetSign(bellOffsetMinutes)}</b>{" "}
+                ({bellOffsetMinutes > 0 ? "bells ring later" : bellOffsetMinutes < 0 ? "bells ring earlier" : "bells ring on time"}).{" "}
+                Example: a 19:00 bell with <b>+5 min</b> rings at 19:05.
+              </p>
+            </div>
+          )}
 
           <div className="app-tools">
             <button
