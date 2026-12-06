@@ -1,46 +1,51 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import {
-  FaPaperPlane,
-  FaSyncAlt,
-  FaTh,
-  FaExclamationTriangle,
-} from "react-icons/fa";
-import { BsAlarm, BsAlarmFill } from "react-icons/bs";
-import { HiMenuAlt3 } from "react-icons/hi";
-import { MdKeyboardArrowRight } from "react-icons/md";
-import { pages, menu } from "./schedules";
+import { pages } from "./schedules";
 import { playSound, playSoundAndWait, unlockAudio, dueBells, secondsOfDay } from "./bell";
 import { initNative, isNative, onRecordingAlert, clearRecordingNotification } from "./native";
 import { speakRecordingCue } from "./speech";
 import { acknowledgeCue, makeAlert, recentUnacknowledgedCue } from "./recording";
-import { loadBellOffsetMinutes, saveBellOffsetMinutes, bellOffsetSeconds, formatOffsetSign } from "./bellOffset";
+import { loadBellOffsetMinutes, saveBellOffsetMinutes, formatOffsetSign } from "./bellOffset";
+import {
+  formatClock24,
+  formatRange,
+  isBreak,
+  pad2,
+  parseRange,
+} from "./scheduleView";
 import RecordingAlert from "./RecordingAlert";
 import FeedbackDialog from "./FeedbackDialog";
 import UpdateDialog from "./UpdateDialog";
 import { APP_VERSION } from "./appConfig";
 import { getAppVersion, isAndroid, platformLabel } from "./platform";
 import { checkForUpdates } from "./updates";
-import logo from "./logo.png";
 
-const icons = { home: <FaTh />, alarm: <BsAlarm />, alarmFill: <BsAlarmFill /> };
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// The class groups shown as chips at the top of the app.
+const CLASS_GROUPS = [
+  { label: "Night", days: ["sunday", "monday", "tuesday"] },
+  { label: "Weekend", days: ["friday", "saturday"] },
+];
 
 const loadPage = () => {
   try {
     const saved = localStorage.getItem("page");
-    return saved && (saved === "home" || pages[saved]) ? saved : "home";
+    if (saved && pages[saved]) return saved;
   } catch {
-    return "home";
+    // storage unavailable
   }
+  const today = DAYS[new Date().getDay()].toLowerCase();
+  return pages[today] ? today : "sunday";
 };
+
+const classLabel = (id) =>
+  pages[id]?.heading?.includes("Night") ? "Night class" : "Weekend class";
 
 export default function App() {
   const [page, setPage] = useState(loadPage);
   const [now, setNow] = useState(() => new Date());
-  const [isOpen, setIsOpen] = useState(() => !window.matchMedia("(max-width: 700px)").matches);
   const [audioLocked, setAudioLocked] = useState(false);
   const [recordingQueue, setRecordingQueue] = useState([]);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -52,6 +57,10 @@ export default function App() {
   const prevSec = useRef(null);
   const pageRef = useRef(page);
   pageRef.current = page;
+  // The bell engine runs in an interval; a ref keeps the current offset
+  // available without restarting the interval whenever it changes.
+  const offsetRef = useRef(bellOffsetMinutes);
+  offsetRef.current = bellOffsetMinutes;
 
   const recordingAlert = recordingQueue[0] || null;
 
@@ -119,10 +128,7 @@ export default function App() {
   }, [bellOffsetMinutes]);
 
   const changeBellOffset = (delta) => {
-    setBellOffsetMinutes((current) => {
-      const next = current + delta;
-      return Math.min(120, Math.max(-120, next));
-    });
+    setBellOffsetMinutes((current) => Math.min(120, Math.max(-120, current + delta)));
   };
 
   // Clock + bell engine.
@@ -136,7 +142,7 @@ export default function App() {
         if (active) {
           // Bell-time offset layer: shifts every bell by the configured minutes
           // without touching the timetable itself. Positive = later, negative = earlier.
-          const offsetSec = bellOffsetMinutes * 60;
+          const offsetSec = offsetRef.current * 60;
           const effPrev = prevSec.current == null ? null : prevSec.current - offsetSec;
           for (const bell of dueBells(active.bells, effPrev, sec - offsetSec)) {
             const playback = playSoundAndWait(bell.sound);
@@ -225,184 +231,213 @@ export default function App() {
     toast.success("Final Bell Rang");
   };
 
+  const choosePage = (id) => setPage(id);
+
   const active = pages[page];
-  const width = isOpen ? 230 : 60;
-  // On phones the open sidebar slides over the content instead of pushing it.
-  const narrow = useNarrow();
-  const choosePage = (id) => {
-    setPage(id);
-    if (narrow) setIsOpen(false);
-  };
+  const today = DAYS[now.getDay()];
+  const isToday = active?.title === today;
+  const offset = bellOffsetMinutes;
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const displayMinutes = nowMinutes - offset;
+
+  const rows = (active?.table ?? []).map((row) => ({
+    ...row,
+    ...(parseRange(row.time) ?? {}),
+  }));
+
+  let nextBell = null;
+  if (isToday && active) {
+    const nowSec = secondsOfDay(now);
+    nextBell = active.bells.find((bell) => {
+      const t = bell.time.split(":").reduce((acc, part) => acc * 60 + Number(part), 0);
+      return t + offset * 60 > nowSec;
+    });
+  }
+  let nextText = null;
+  if (isToday && active) {
+    if (nextBell) {
+      const bellSec = nextBell.time.split(":").reduce((acc, part) => acc * 60 + Number(part), 0);
+      const remaining = bellSec + offset * 60 - secondsOfDay(now);
+      const h = Math.floor(remaining / 3600);
+      const m = Math.floor((remaining % 3600) / 60);
+      const s = remaining % 60;
+      nextText = <>Next bell in <b>{h ? `${h}:` : ""}{pad2(m)}:{pad2(s)}</b></>;
+    } else {
+      nextText = "No more bells today";
+    }
+  } else if (active) {
+    nextText = `Showing ${active.title}. Bells ring on ${today}'s times.`;
+  }
+
+  const hh = now.getHours() % 12 || 12;
+  const meridiem = now.getHours() >= 12 ? "PM" : "AM";
+  const offsetNote =
+    offset === 0
+      ? "Current offset: 0 min. Bells ring on time."
+      : `Current offset: ${formatOffsetSign(offset)}. A 19:00 bell rings at ${formatClock24(1140 + offset)}.`;
 
   return (
-    <div className="layout">
+    <div className="app">
       <ToastContainer position="top-right" autoClose={8000} />
-      <aside className="sidebar" style={{ width }}>
-        <div className="top_section">
-          {isOpen && (
-            <img className="logo" src="./icon.png" alt="Home" onClick={() => choosePage("home")} />
-          )}
-          <div className="bars" style={{ marginLeft: isOpen ? "auto" : 0 }}>
-            <HiMenuAlt3 onClick={() => setIsOpen(!isOpen)} />
+
+      <header>
+        <img src="./icon.png" alt="Rhema Nigeria" />
+        <div className="brand">Rhema Nigeria</div>
+        <div className="keep">
+          <span className="dot" />
+          <div>
+            <b>Keep this {isNative || window.electron ? "app" : "page"} open.</b>
+            <br />
+            Time synced to this device.
           </div>
         </div>
-        {menu.map((item) => (
-          <SidebarItem key={item.title} item={item} isOpen={isOpen} page={page} setPage={choosePage} />
+      </header>
+
+      <nav aria-label="Class and day">
+        {CLASS_GROUPS.map((group) => (
+          <div className="grp" key={group.label}>
+            <span>{group.label}</span>
+            {group.days.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className="chip"
+                aria-pressed={page === id}
+                onClick={() => choosePage(id)}
+              >
+                {pages[id].title.slice(0, 3)}
+              </button>
+            ))}
+          </div>
         ))}
-      </aside>
-      {narrow && isOpen && <div className="backdrop" onClick={() => setIsOpen(false)} />}
+      </nav>
 
-      <main style={{ paddingLeft: narrow ? 60 : width }}>
-        <header className="--pad header">
-          <img src={logo} alt="Rhema Nigeria" className="brand" />
-          <hr />
-        </header>
+      {audioLocked ? (
+        <div className="alert" role="status">
+          <span><b>Bell sound is blocked.</b> Allow sound so the bells ring.</span>
+          <button type="button" onClick={enableSound}>Enable sound</button>
+        </div>
+      ) : (
+        <div className="alert" role="status">
+          <span>
+            <b>Recording reminders are on.</b> Red at every session start, amber
+            at every session end. Confirm each to clear it.
+          </span>
+        </div>
+      )}
 
-        <div className="content --pad">
-          {audioLocked && (
-            <div className="sound-banner">
-              Bell sound is blocked by the browser.{" "}
-              <button className="--btn --btn-primary" onClick={enableSound}>
-                Enable sound
+      <main>
+        <section className="left">
+          <div className="clock">
+            <div className="date">
+              {DAYS[now.getDay()]}, <br />
+              {now.getDate()} {now.toLocaleDateString("en-GB", { month: "short" })},{" "}
+              {now.getFullYear()}
+            </div>
+            <div className="time">
+              {hh}:{pad2(now.getMinutes())}:{pad2(now.getSeconds())}
+              <small>{meridiem}</small>
+            </div>
+            <div className="next">{nextText}</div>
+          </div>
+
+          <button className="ring" type="button" onClick={ringBell}>
+            Ring bell
+          </button>
+
+          <div className="off">
+            <h2>Bell time offset</h2>
+            <div className="row">
+              <input
+                type="number"
+                step="1"
+                min={-120}
+                max={120}
+                value={bellOffsetMinutes}
+                aria-label="Minutes offset"
+                onChange={(e) => {
+                  const v = parseInt(e.target.value, 10);
+                  if (Number.isFinite(v)) setBellOffsetMinutes(Math.min(120, Math.max(-120, v)));
+                }}
+              />
+              <button
+                type="button"
+                className="reset"
+                onClick={() => setBellOffsetMinutes(0)}
+                disabled={bellOffsetMinutes === 0}
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => changeBellOffset(-5)}
+                disabled={bellOffsetMinutes <= -120}
+              >
+                −5
+              </button>
+              <button
+                type="button"
+                onClick={() => changeBellOffset(5)}
+                disabled={bellOffsetMinutes >= 120}
+              >
+                +5
               </button>
             </div>
-          )}
-
-          {active && <h3 className="--my">{active.heading}</h3>}
-          <h4 className="--my">
-            <b>NOTE:</b> Please keep this {isNative || window.electron ? "app" : "page"} open.
-          </h4>
-          <p className="--my">The time is synced to the local time on this device.</p>
-
-          {active && (
-            <div className="card --mt" style={{ width: "100%", borderColor: "#e11d48" }}>
-              <h4 style={{ color: "#e11d48", margin: "0 0 8px 0" }}>
-                Bell time offset
-              </h4>
-              <p className="--my" style={{ margin: "0 0 10px 0", fontSize: "0.92em", opacity: 0.9 }}>
-                Shift every bell in this schedule by the minutes below. This does
-                not change the timetable — it only delays or advances when each
-                bell rings.
-              </p>
-              <div className="field-row" style={{ gap: "8px", alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap" }}>
-                <label className="field" style={{ flex: 1, minWidth: 140 }}>
-                  <span>Minutes offset</span>
-                  <input
-                    type="number"
-                    min={-120}
-                    max={120}
-                    value={bellOffsetMinutes}
-                    onChange={(e) => {
-                      const v = parseInt(e.target.value, 10);
-                      if (Number.isFinite(v)) setBellOffsetMinutes(Math.min(120, Math.max(-120, v)));
-                    }}
-                  />
-                  <small>{bellOffsetMinutes > 0 ? "delay" : bellOffsetMinutes < 0 ? "advance" : "none"}</small>
-                </label>
-                <button
-                  className="--btn --btn-secondary"
-                  type="button"
-                  onClick={() => changeBellOffset(-5)}
-                  disabled={bellOffsetMinutes <= -120}
-                >
-                  − 5 min
-                </button>
-                <button
-                  className="--btn --btn-secondary"
-                  type="button"
-                  onClick={() => changeBellOffset(5)}
-                  disabled={bellOffsetMinutes >= 120}
-                >
-                  + 5 min
-                </button>
-                <button
-                  className="--btn --btn-ghost"
-                  type="button"
-                  onClick={() => setBellOffsetMinutes(0)}
-                  disabled={bellOffsetMinutes === 0}
-                >
-                  Reset
-                </button>
-              </div>
-              <p className="--my" style={{ margin: 0, fontSize: "0.88em", opacity: 0.85 }}>
-                Current offset: <b>{formatOffsetSign(bellOffsetMinutes)}</b>{" "}
-                ({bellOffsetMinutes > 0 ? "bells ring later" : bellOffsetMinutes < 0 ? "bells ring earlier" : "bells ring on time"}).{" "}
-                Example: a 19:00 bell with <b>+5 min</b> rings at 19:05.
-              </p>
-            </div>
-          )}
-
-          <div className="app-tools">
-            <button
-              className="--btn --btn-secondary"
-              type="button"
-              onClick={() => setFeedbackOpen(true)}
-            >
-              <FaPaperPlane /> Send feedback
-            </button>
-            <button className="--btn --btn-secondary" type="button" onClick={openUpdates}>
-              <FaSyncAlt /> Check for updates
-            </button>
+            <p>{offsetNote}</p>
           </div>
+        </section>
 
-          {!active && (
-            <div className="recording-info">
-              <FaExclamationTriangle aria-hidden="true" />
-              <div>
-                <b>Recording reminders are on.</b> A red warning appears at every
-                session start and an amber warning at every session end. Confirm each
-                warning to clear it.
-              </div>
-            </div>
-          )}
-
-          <div className="--flex-start --flex-dir-column --mt">
-            <div className="card clock">
-              <div className="display date">
-                <div>{DAYS[now.getDay()]},</div>
-                <div>
-                  {now.getDate()} {MONTHS[now.getMonth()]}, {now.getFullYear()}
-                </div>
-              </div>
-              <div className="display time">{now.toLocaleTimeString("en-US")}</div>
-            </div>
-
-            {active ? (
-              <div className="schedule">
-                <h4>{active.title} Schedule</h4>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Time</th>
-                      <th>Event</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {active.table.map((row) => (
-                      <tr key={row.time}>
-                        <td>{row.time}</td>
-                        <td>{row.event}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="--mt">
-                <button className="--btn --btn-danger --btn-lg" onClick={ringBell}>
-                  Ring Bell
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <footer className="--flex-center --py2">
-          <p>
-            All Rights Reserved. &copy; 2025 &nbsp;·&nbsp; v{version} · {platformLabel()}
-          </p>
-        </footer>
+        <section className="sched">
+          <h1>
+            <div>{active ? `${active.title} schedule` : "Schedule"}</div>
+            <span>{active ? classLabel(page) : ""}</span>
+          </h1>
+          <ul className="list">
+            {rows.map((row, index) => {
+              const hasRange = row.start != null && row.end != null;
+              const isNow =
+                isToday && hasRange && displayMinutes >= row.start && displayMinutes < row.end;
+              const past = isToday && hasRange && displayMinutes >= row.end;
+              const brk = isBreak(row.event);
+              const pct = isNow
+                ? Math.min(
+                    100,
+                    (((displayMinutes - row.start) * 60 + now.getSeconds()) /
+                      ((row.end - row.start) * 60)) *
+                      100,
+                  )
+                : 0;
+              return (
+                <li
+                  key={`${row.time}-${index}`}
+                  className={[brk ? "brk" : "", isNow ? "now" : "", past ? "past" : ""]
+                    .filter(Boolean)
+                    .join(" ")}
+                >
+                  <span className="t">
+                    {hasRange ? formatRange(row.start, row.end, offset) : row.time}
+                  </span>
+                  <span className="e">{row.event}</span>
+                  {isNow && (
+                    <>
+                      <span className="tag">Now</span>
+                      <i className="bar" style={{ width: `${pct}%` }} />
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       </main>
+
+      <footer>
+        <button type="button" onClick={() => setFeedbackOpen(true)}>Send feedback</button>
+        <button type="button" onClick={openUpdates}>Check for updates</button>
+        <span className="c">
+          All Rights Reserved. © 2025 · v{version} · {platformLabel()}
+        </span>
+      </footer>
 
       {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
 
@@ -421,63 +456,6 @@ export default function App() {
       {recordingAlert && (
         <RecordingAlert alert={recordingAlert} onConfirm={confirmRecording} />
       )}
-    </div>
-  );
-}
-
-function useNarrow() {
-  const query = "(max-width: 700px)";
-  const [narrow, setNarrow] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(query);
-    const onChange = () => setNarrow(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-  return narrow;
-}
-
-function SidebarItem({ item, isOpen, page, setPage }) {
-  const [expanded, setExpanded] = useState(() => item.children?.includes(page) ?? false);
-
-  if (!item.children) {
-    return (
-      <div
-        className={`sidebar-item s-parent link ${page === item.id ? "active" : ""}`}
-        onClick={() => setPage(item.id)}
-      >
-        <div className="sidebar-title">
-          <span>
-            <div className="icon">{icons[item.icon]}</div>
-            {isOpen && <div>{item.title}</div>}
-          </span>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className={`sidebar-item s-parent ${expanded ? "open" : ""}`}>
-      <div className="sidebar-title" onClick={() => setExpanded(!expanded)}>
-        <span>
-          <div className="icon">{icons[item.icon]}</div>
-          {isOpen && <div>{item.title}</div>}
-        </span>
-        {isOpen && <MdKeyboardArrowRight size={25} className="arrow-icon" />}
-      </div>
-      <div className="sidebar-content">
-        {item.children.map((id) => (
-          <div
-            key={id}
-            className={`s-child link ${page === id ? "active" : ""}`}
-            onClick={() => setPage(id)}
-          >
-            <div className="sidebar-title">
-              <span>{isOpen ? pages[id].title : pages[id].title.slice(0, 3)}</span>
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

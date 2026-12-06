@@ -89,7 +89,7 @@ jobs:
           {
             "version": "${VERSION}",
             "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-            "notes": "Recording start/stop reminders, feedback and update checks.",
+            "notes": "New maroon and gold interface with a live schedule, next-bell countdown and bell time offset.",
             "windows": { "url": "https://github.com/${REPO}/releases/latest/download/RhemaClassTimer-Setup-${VERSION}.exe" },
             "android": { "url": "https://github.com/${REPO}/releases/latest/download/RhemaClassTimer-${VERSION}.apk" },
             "web": { "url": "https://github.com/${REPO}/releases/latest" }
@@ -102,11 +102,13 @@ jobs:
           tag_name: v${{ steps.meta.outputs.version }}
           name: Rhema Class Timer v${{ steps.meta.outputs.version }}
           body: |
-            Recording start/stop reminders, feedback and update checks.
+            New maroon and gold interface with a live schedule, next-bell countdown and bell time offset.
 
+            - Bell time offset: shift every bell earlier or later by minutes
+            - Live schedule with the current session highlighted
+            - Next-bell countdown on the clock card
             - Red "START RECORDING NOW" warning at every session start
             - Amber "STOP RECORDING NOW" warning at every session end
-            - Feedback form in the app
-            - Check for updates in the app
+            - Feedback form and Check for updates in the app
           files: release-files/*
           fail_on_unmatched_files: true
