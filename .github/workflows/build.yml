@@ -89,7 +89,7 @@ jobs:
           {
             "version": "${VERSION}",
             "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-            "notes": "Recording reminders now only catch up on today's schedule, and the weekend timetable fits on screen.",
+            "notes": "Choose your campus: Abuja (HQ), Port Harcourt or Nasarawa. Each campus has its own timetable and bell times.",
             "windows": { "url": "https://github.com/${REPO}/releases/latest/download/RhemaClassTimer-Setup-${VERSION}.exe" },
             "android": { "url": "https://github.com/${REPO}/releases/latest/download/RhemaClassTimer-${VERSION}.apk" },
             "web": { "url": "https://github.com/${REPO}/releases/latest" }

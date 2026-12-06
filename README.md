@@ -57,9 +57,20 @@ The cues are set by the optional fourth value in `src/schedules.js`:
 
 Add or remove `"start"` / `"stop"` on a bell to change when reminders appear.
 
-## Feedback and updates
+## Campuses
 
-Both the Windows and Android apps have **Send feedback** and **Check for updates**
+The app serves several campuses from one install. Pick a campus from the dropdown
+in the header; the choice is remembered on the device.
+
+Each campus has its own complete timetable in `src/schedules.js` (`campuses`
+array): its day groups, bells and display table. Abuja is the headquarters and the
+default campus. To add a campus, add an entry with a unique `id`, a `name`, its
+`groups` (day chips) and its `days` timetable. A whole campus is only a few KB, so
+it does not change the size of the installer or APK.
+
+The bell-time offset is a single shared setting for the device, not per campus.
+
+## Feedback and updatesBoth the Windows and Android apps have **Send feedback** and **Check for updates**
 buttons on the Home page.
 
 - **Feedback** opens a form. It either POSTs to a feedback endpoint or opens the

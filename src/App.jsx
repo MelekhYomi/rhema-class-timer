@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { pages } from "./schedules";
+import { campuses, campusMap, campusDays, defaultCampusId } from "./schedules";
 import { playSound, playSoundAndWait, unlockAudio, dueBells, secondsOfDay } from "./bell";
 import { initNative, isNative, onRecordingAlert, clearRecordingNotification } from "./native";
 import { speakRecordingCue } from "./speech";
@@ -22,29 +22,36 @@ import { getAppVersion, isAndroid, platformLabel } from "./platform";
 import { checkForUpdates } from "./updates";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const CAMPUS_KEY = "rhema.campus";
 
-// The class groups shown as chips at the top of the app.
-const CLASS_GROUPS = [
-  { label: "Night", days: ["sunday", "monday", "tuesday"] },
-  { label: "Weekend", days: ["friday", "saturday"] },
-];
+const loadCampus = () => {
+  try {
+    const saved = localStorage.getItem(CAMPUS_KEY);
+    if (saved && campusMap[saved]) return saved;
+  } catch {
+    // storage unavailable
+  }
+  return defaultCampusId;
+};
 
-const loadPage = () => {
+const loadPage = (campusId) => {
+  const campus = campusMap[campusId] || campuses[0];
   try {
     const saved = localStorage.getItem("page");
-    if (saved && pages[saved]) return saved;
+    if (saved && campus.days[saved]) return saved;
   } catch {
     // storage unavailable
   }
   const today = DAYS[new Date().getDay()].toLowerCase();
-  return pages[today] ? today : "sunday";
+  return campus.days[today] ? today : campusDays(campus)[0];
 };
 
-const classLabel = (id) =>
-  pages[id]?.heading?.includes("Night") ? "Night class" : "Weekend class";
+const classLabel = (day) =>
+  day?.heading?.includes("Night") ? "Night class" : "Weekend class";
 
 export default function App() {
-  const [page, setPage] = useState(loadPage);
+  const [campusId, setCampusId] = useState(loadCampus);
+  const [page, setPage] = useState(() => loadPage(loadCampus()));
   const [now, setNow] = useState(() => new Date());
   const [audioLocked, setAudioLocked] = useState(false);
   const [recordingQueue, setRecordingQueue] = useState([]);
@@ -57,6 +64,8 @@ export default function App() {
   const prevSec = useRef(null);
   const pageRef = useRef(page);
   pageRef.current = page;
+  const campusRef = useRef(campusId);
+  campusRef.current = campusId;
   // The bell engine runs in an interval; a ref keeps the current offset
   // available without restarting the interval whenever it changes.
   const offsetRef = useRef(bellOffsetMinutes);
@@ -86,7 +95,7 @@ export default function App() {
   }, []);
 
   const checkRecentRecordingCue = useCallback(() => {
-    const activePage = pages[pageRef.current];
+    const activePage = campusMap[campusRef.current]?.days[pageRef.current];
     if (!activePage) return;
     const now = new Date();
     // Only catch up on today's schedule. Another day's bell is not "recent"
@@ -122,6 +131,14 @@ export default function App() {
     }
   }, [page]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(CAMPUS_KEY, campusId);
+    } catch {
+      // storage unavailable
+    }
+  }, [campusId]);
+
   // Persist the bell offset so it survives closing and reopening the app.
   useEffect(() => {
     try {
@@ -142,7 +159,7 @@ export default function App() {
       const sec = secondsOfDay(d);
       if (sec !== prevSec.current) {
         setNow(d);
-        const active = pages[pageRef.current];
+        const active = campusMap[campusRef.current]?.days[pageRef.current];
         if (active) {
           // Bell-time offset layer: shifts every bell by the configured minutes
           // without touching the timetable itself. Positive = later, negative = earlier.
@@ -173,7 +190,7 @@ export default function App() {
   }, [enqueueRecordingAlert]);
 
   useEffect(() => {
-    initNative(() => pages[pageRef.current]?.bells ?? []);
+    initNative(() => campusMap[campusRef.current]?.days[pageRef.current]?.bells ?? []);
     // Detect whether the browser is blocking sound until a click. Where this
     // API is missing, the banner appears the first time a bell fails to play.
     if (navigator.getAutoplayPolicy?.("mediaelement") === "disallowed") setAudioLocked(true);
@@ -237,7 +254,20 @@ export default function App() {
 
   const choosePage = (id) => setPage(id);
 
-  const active = pages[page];
+  const chooseCampus = (id) => {
+    if (!campusMap[id] || id === campusId) return;
+    setCampusId(id);
+    const campus = campusMap[id];
+    if (!campus.days[pageRef.current]) {
+      const today = DAYS[new Date().getDay()].toLowerCase();
+      setPage(campus.days[today] ? today : campusDays(campus)[0]);
+    }
+    // Do not replay bells that passed while another campus was shown.
+    prevSec.current = null;
+  };
+
+  const campus = campusMap[campusId] || campuses[0];
+  const active = campus.days[page];
   const today = DAYS[now.getDay()];
   const isToday = active?.title === today;
   const offset = bellOffsetMinutes;
@@ -289,6 +319,20 @@ export default function App() {
       <header>
         <img src="./icon.png" alt="Rhema Nigeria" />
         <div className="brand">Rhema Nigeria</div>
+        <label className="campus-pick">
+          <span>Campus</span>
+          <select
+            value={campusId}
+            aria-label="Campus"
+            onChange={(e) => chooseCampus(e.target.value)}
+          >
+            {campuses.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="keep">
           <span className="dot" />
           <div>
@@ -300,7 +344,7 @@ export default function App() {
       </header>
 
       <nav aria-label="Class and day">
-        {CLASS_GROUPS.map((group) => (
+        {campus.groups.map((group) => (
           <div className="grp" key={group.label}>
             <span>{group.label}</span>
             {group.days.map((id) => (
@@ -311,7 +355,7 @@ export default function App() {
                 aria-pressed={page === id}
                 onClick={() => choosePage(id)}
               >
-                {pages[id].title.slice(0, 3)}
+                {campus.days[id].title.slice(0, 3)}
               </button>
             ))}
           </div>
@@ -396,7 +440,7 @@ export default function App() {
         <section className="sched">
           <h1>
             <div>{active ? `${active.title} schedule` : "Schedule"}</div>
-            <span>{active ? classLabel(page) : ""}</span>
+            <span>{classLabel(active)}</span>
           </h1>
           <ul className={`list${rows.length > 10 ? " long" : ""}`}>
             {rows.map((row, index) => {
