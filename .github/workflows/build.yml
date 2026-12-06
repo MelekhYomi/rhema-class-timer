@@ -89,7 +89,7 @@ jobs:
           {
             "version": "${VERSION}",
             "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-            "notes": "New maroon and gold interface with a live schedule, next-bell countdown and bell time offset.",
+            "notes": "Recording reminders now only catch up on today's schedule, and the weekend timetable fits on screen.",
             "windows": { "url": "https://github.com/${REPO}/releases/latest/download/RhemaClassTimer-Setup-${VERSION}.exe" },
             "android": { "url": "https://github.com/${REPO}/releases/latest/download/RhemaClassTimer-${VERSION}.apk" },
             "web": { "url": "https://github.com/${REPO}/releases/latest" }

@@ -88,10 +88,14 @@ export default function App() {
   const checkRecentRecordingCue = useCallback(() => {
     const activePage = pages[pageRef.current];
     if (!activePage) return;
+    const now = new Date();
+    // Only catch up on today's schedule. Another day's bell is not "recent"
+    // just because its time of day matches the clock.
+    if (activePage.title !== DAYS[now.getDay()]) return;
     // Shift the reference "now" back by the offset so a cue whose bell was
     // delayed/advanced is still detected within the 12-minute window.
     const offsetSec = bellOffsetMinutes * 60;
-    const adjustedNow = new Date(Date.now() - offsetSec * 1000);
+    const adjustedNow = new Date(now.getTime() - offsetSec * 1000);
     enqueueRecordingAlert(recentUnacknowledgedCue(activePage.bells, adjustedNow));
   }, [enqueueRecordingAlert, bellOffsetMinutes]);
 
@@ -277,8 +281,10 @@ export default function App() {
       : `Current offset: ${formatOffsetSign(offset)}. A 19:00 bell rings at ${formatClock24(1140 + offset)}.`;
 
   return (
-    <div className="app">
+    <>
+      {/* Kept outside .app: it is a fixed overlay and must not take a grid row. */}
       <ToastContainer position="top-right" autoClose={8000} />
+      <div className="app">
 
       <header>
         <img src="./icon.png" alt="Rhema Nigeria" />
@@ -392,7 +398,7 @@ export default function App() {
             <div>{active ? `${active.title} schedule` : "Schedule"}</div>
             <span>{active ? classLabel(page) : ""}</span>
           </h1>
-          <ul className="list">
+          <ul className={`list${rows.length > 10 ? " long" : ""}`}>
             {rows.map((row, index) => {
               const hasRange = row.start != null && row.end != null;
               const isNow =
@@ -456,6 +462,7 @@ export default function App() {
       {recordingAlert && (
         <RecordingAlert alert={recordingAlert} onConfirm={confirmRecording} />
       )}
-    </div>
+      </div>
+    </>
   );
 }

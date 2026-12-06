@@ -41,6 +41,7 @@
 
 /* 10px root keeps the rem sizing of the dialog styles below unchanged. */
 html { font-size: 10px; }
+#root { height: 100%; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; }
 body {
@@ -151,22 +152,27 @@ nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .alert {
   align-items: center;
   background: var(--paper);
-  border: 1.5px solid var(--gold);
-  border-left-width: 6px;
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--gold);
+  border-radius: 8px;
   display: flex;
-  font-size: 0.88em;
-  gap: 10px;
-  padding: 0.5em 0.9em;
+  font-size: 0.78em;
+  gap: 8px;
+  line-height: 1.3;
+  padding: 0.25em 0.7em;
+  max-width: 100%;
 }
+.alert span { min-width: 0; }
 .alert b { color: var(--maroon); }
 .alert button {
-  background: #fff;
-  border-radius: 8px;
-  color: var(--ink);
+  background: var(--maroon);
+  border-radius: 6px;
+  color: var(--gold-l);
+  flex: none;
+  font-size: 0.95em;
   font-weight: 600;
   margin-left: auto;
-  padding: 0.35em 1em;
+  padding: 0.25em 0.8em;
   white-space: nowrap;
 }
 
@@ -282,6 +288,9 @@ main {
   position: relative;
 }
 .list li:last-child { border: 0; }
+/* Long schedules (the weekend day has 18 rows) get a smaller row font so the
+   whole day still fits on screen; the night schedule keeps the normal size. */
+.list.long li { font-size: clamp(11px, 1.9vh, 15px); padding: 0 0.7em; }
 .list li::before {
   background: var(--maroon);
   border-radius: 0 4px 4px 0;

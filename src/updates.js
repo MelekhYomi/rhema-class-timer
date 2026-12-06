@@ -36,6 +36,13 @@ function downloadFor(manifest) {
 export async function checkForUpdates() {
   const current = await getAppVersion();
 
+  // The web build is always served from the newest code, and GitHub release
+  // files cannot be read cross-origin from a browser anyway. Only the
+  // installed Windows and Android apps download updates.
+  if (platformKey() === "web") {
+    return { status: "web", current };
+  }
+
   if (!APP_CONFIG.updateManifestUrl) {
     return {
       status: "not-configured",

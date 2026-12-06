@@ -78,6 +78,17 @@ export default function UpdateDialog({ result, checking, onClose, onCheckAgain }
             </div>
           )}
 
+          {result && result.status === "web" && (
+            <div className="update-state update-state--ok">
+              <FaCheckCircle />
+              <h4>You are up to date</h4>
+              <p>
+                The web version always runs the newest code. Install the Windows
+                or Android app to get downloadable updates.
+              </p>
+            </div>
+          )}
+
           {result && result.status === "not-configured" && (
             <div className="update-state update-state--info">
               <FaExclamationTriangle />
