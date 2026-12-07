@@ -597,6 +597,88 @@ footer .c { margin-left: auto; }
 
 .Toastify__toast { font-family: var(--font-family); font-size: 1.8rem; }
 
+/* ---------- Original app theme (navy, grey, purple, blue, orange) ----------
+   Applied on top of the maroon/gold design, matching the updated mockup. */
+:root:root .left .off,
+:root:root .left .ring,
+:root:root footer,
+:root:root .left .clock,
+:root:root .sched {
+  --maroon: #0a1930;
+  --maroon-d: #0a1930;
+  --gold: #007aff;
+  --gold-l: #fff;
+  --sky: #007aff;
+  --cream: #eee;
+  --paper: #fff;
+  --ink: #0a1930;
+  --mute: #5d6b82;
+  --line: #d6d6d6;
+}
+:root:root body {
+  background:
+    linear-gradient(#eee, #eee) 0 100% / 100% calc(100% - var(--cut, 0px)) no-repeat,
+    radial-gradient(circle at 12% 15%, #ffc61fcc, transparent 40%),
+    radial-gradient(circle at 90% 10%, #1fa2ffaa, transparent 42%),
+    radial-gradient(circle at 70% 98%, #ff2d5a99, transparent 48%),
+    linear-gradient(135deg, #fff1cf, #ffd9e2);
+  color: #0a1930;
+}
+:root:root .off,
+:root:root .sched {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: #d6d6d6;
+  box-shadow: 0 1px 3px rgba(10, 25, 48, 0.14);
+}
+:root:root .off h2 { color: #e11d48; }
+:root:root .left .clock {
+  background: #007aff;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(10, 25, 48, 0.2);
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+}
+:root:root .clock .date {
+  background: #9f0095;
+  color: rgba(255, 255, 255, 0.9);
+  padding: clamp(8px, 1.8vh, 16px) 8px;
+}
+:root:root .clock .time {
+  color: rgba(255, 255, 255, 0.92);
+  padding: clamp(10px, 2.2vh, 22px) 8px 4px;
+}
+:root:root .clock .next { color: #fff; padding: 0 8px clamp(8px, 1.6vh, 14px); }
+:root:root .left .ring { background: #ff4600; color: #fff; }
+:root:root .left .off {
+  background: #fff;
+  border-color: #d6d6d6;
+  box-shadow: 0 1px 3px rgba(10, 25, 48, 0.14);
+}
+:root:root .left .off .row .reset { border-color: #d6d6d6; color: #5d6b82; }
+:root:root .sched {
+  background: #eee;
+  border-color: #d6d6d6;
+  box-shadow: 0 1px 3px rgba(10, 25, 48, 0.14);
+}
+:root:root .sched h1 {
+  background: #0a1930;
+  border-bottom: 3px solid #007aff;
+  color: #fff;
+}
+:root:root .list li:nth-child(odd) { background: #eee; }
+:root:root .list li:nth-child(even) { background: #ddd; }
+:root:root .sched .list li.now {
+  background: #007aff;
+  box-shadow: inset 0 0 0 2px #0a1930;
+  color: #fff;
+}
+:root:root .list li.now::before { background: #fff; }
+:root:root .list li.now .tag { color: #fff; }
+:root:root .list li.now .bar { background: #fff; }
+
 /* ---------- Small screens ---------- */
 @media (max-width: 720px) {
   .app { gap: 6px; grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; }

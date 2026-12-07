@@ -62,6 +62,7 @@ export default function App() {
   const [version, setVersion] = useState(APP_VERSION);
   const [bellOffsetMinutes, setBellOffsetMinutes] = useState(() => loadBellOffsetMinutes());
   const prevSec = useRef(null);
+  const alertRef = useRef(null);
   const pageRef = useRef(page);
   pageRef.current = page;
   const campusRef = useRef(campusId);
@@ -232,6 +233,27 @@ export default function App() {
     return () => window.electron?.recordingAlertClear?.();
   }, [recordingAlert?.key]);
 
+  // The backdrop stays colourful down to the alert and turns grey below it,
+  // exactly like the design. --cut is the alert's bottom edge.
+  useEffect(() => {
+    const el = alertRef.current;
+    if (!el) return;
+    const update = () =>
+      document.body.style.setProperty(
+        "--cut",
+        `${Math.round(el.getBoundingClientRect().bottom + 4)}px`,
+      );
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+      document.body.style.removeProperty("--cut");
+    };
+  }, []);
+
   useEffect(() => {
     let live = true;
     getAppVersion().then((value) => {
@@ -363,12 +385,12 @@ export default function App() {
       </nav>
 
       {audioLocked ? (
-        <div className="alert" role="status">
+        <div className="alert" role="status" ref={alertRef}>
           <span><b>Bell sound is blocked.</b> Allow sound so the bells ring.</span>
           <button type="button" onClick={enableSound}>Enable sound</button>
         </div>
       ) : (
-        <div className="alert" role="status">
+        <div className="alert" role="status" ref={alertRef}>
           <span>
             <b>Recording reminders are on.</b> Red at every session start, amber
             at every session end. Confirm each to clear it.
