@@ -46,14 +46,15 @@ const versionCode = Math.max(1, semver[0] * 10000 + semver[1] * 100 + semver[2])
 
 const gradlePath = path.join(root, "android", "app", "build.gradle");
 let gradle = fs.readFileSync(gradlePath, "utf8");
-const before = gradle;
-gradle = gradle
-  .replace(/versionCode\s+\d+/, `versionCode ${versionCode}`)
-  .replace(/versionName\s+"[^"]*"/, `versionName "${versionName}"`);
-if (gradle === before) {
+const codeRe = /versionCode\s+\d+/;
+const nameRe = /versionName\s+"[^"]*"/;
+if (!codeRe.test(gradle) || !nameRe.test(gradle)) {
   console.warn("Could not find versionCode/versionName in android/app/build.gradle.");
 } else {
-  fs.writeFileSync(gradlePath, gradle);
+  const updated = gradle
+    .replace(codeRe, `versionCode ${versionCode}`)
+    .replace(nameRe, `versionName "${versionName}"`);
+  if (updated !== gradle) fs.writeFileSync(gradlePath, updated);
 }
 console.log(
   `Android setup applied: sounds in res/raw, permissions in manifest, version ${versionName} (${versionCode}).`

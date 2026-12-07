@@ -717,6 +717,74 @@ footer .c { margin-left: auto; }
 :root:root .alert b { color: #0a1930; }
 :root:root .alert button { background: #007aff; color: #fff; }
 
+/* ---------- Cohesive maroon / gold theme (header unchanged) ---------- */
+:root:root body {
+  background:
+    linear-gradient(#faf6ef, #faf6ef) 0 100% / 100% calc(100% - var(--cut, 0px)) no-repeat,
+    radial-gradient(circle at 12% 15%, rgba(255, 198, 31, 0.35), transparent 40%),
+    radial-gradient(circle at 90% 10%, rgba(163, 21, 58, 0.12), transparent 42%),
+    radial-gradient(circle at 70% 98%, rgba(255, 45, 90, 0.08), transparent 48%),
+    linear-gradient(135deg, #fff6e6, #f9e9ee);
+  color: #2a1020;
+}
+:root:root .grp span { color: var(--maroon); }
+:root:root .chip {
+  background: #fff;
+  border-color: rgba(163, 21, 58, 0.25);
+  box-shadow: 0 1px 3px rgba(163, 21, 58, 0.1);
+  color: var(--maroon);
+}
+:root:root .chip[aria-pressed="true"] {
+  background: var(--maroon);
+  border-color: var(--gold);
+  color: var(--gold-l);
+}
+:root:root .alert {
+  background: #fff;
+  border: 1.5px solid rgba(163, 21, 58, 0.18);
+  border-left: 5px solid var(--gold);
+  box-shadow: 0 1px 3px rgba(163, 21, 58, 0.1);
+  color: #2a1020;
+}
+:root:root .alert b { color: var(--maroon); }
+:root:root .alert button { background: var(--maroon); color: var(--gold-l); }
+:root:root .off,
+:root:root .sched {
+  border-color: rgba(163, 21, 58, 0.18);
+  box-shadow: 0 1px 3px rgba(163, 21, 58, 0.1);
+}
+:root:root .off h2 { color: var(--maroon); }
+:root:root .left .clock {
+  background: linear-gradient(145deg, #72102b, #b3194a);
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(163, 21, 58, 0.25);
+  gap: clamp(4px, 1.2vh, 12px);
+  padding: clamp(12px, 2.4vh, 24px) 8px;
+}
+:root:root .clock .date { background: transparent; color: var(--gold-l); padding: 0; }
+:root:root .clock .time { color: var(--gold); padding: 0; }
+:root:root .clock .next { color: var(--cream); padding: 0; }
+:root:root .left .ring { background: var(--gold); color: var(--maroon-d); }
+:root:root .sched { background: rgba(255, 255, 255, 0.72); }
+:root:root .sched h1 {
+  background: linear-gradient(90deg, #a3153a, #d6224f);
+  border-bottom: 3px solid var(--gold);
+  color: var(--gold-l);
+}
+:root:root .list li:nth-child(odd) { background: transparent; }
+:root:root .list li:nth-child(even) { background: rgba(163, 21, 58, 0.045); }
+:root:root .list li.brk::before { background: #d9a82e; }
+:root:root .sched .list li.now {
+  background: linear-gradient(90deg, #a3153a, #d6224f);
+  box-shadow: inset 0 0 0 2px var(--gold);
+  color: var(--cream);
+}
+:root:root .list li.now::before { background: var(--gold); }
+:root:root .list li.now .tag { color: var(--gold-l); }
+:root:root .list li.now .bar { background: var(--gold); }
+:root:root footer button { background: var(--maroon); color: var(--gold-l); }
+
 /* ---------- Small screens ---------- */
 @media (max-width: 720px) {
   .app { gap: 6px; grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; }
