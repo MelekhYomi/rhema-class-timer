@@ -89,7 +89,7 @@ jobs:
           {
             "version": "${VERSION}",
             "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-            "notes": "Restored the original navy, grey and blue interface colours on the day navigation and recording-reminder banner.",
+            "notes": "Restored the original navy, grey and blue interface colours on the day navigation and recording-reminder banner. Android builds now report the same version as the rest of the app.",
             "windows": { "url": "https://github.com/${REPO}/releases/latest/download/RhemaClassTimer-Setup-${VERSION}.exe" },
             "android": { "url": "https://github.com/${REPO}/releases/latest/download/RhemaClassTimer-${VERSION}.apk" },
             "web": { "url": "https://github.com/${REPO}/releases/latest" }
@@ -108,5 +108,6 @@ jobs:
             - Recording-reminder banner now uses a white card with a blue left rule
             - Header keeps the maroon and gold band, unchanged
             - Windows installer and Android APK rebuilt from the same source
+            - Android builds now take their version from package.json, so the in-app update check stays in step with the current release
           files: release-files/*
           fail_on_unmatched_files: true

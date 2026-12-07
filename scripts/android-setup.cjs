@@ -31,4 +31,30 @@ for (const p of permissions) {
   }
 }
 fs.writeFileSync(manifestPath, manifest);
-console.log("Android setup applied: sounds in res/raw, permissions in manifest.");
+
+// Keep the APK's version in step with package.json. Capacitor does not copy the
+// npm version into Gradle, so without this the installed app keeps reporting an
+// old versionName and the in-app "Check for updates" offers the same release
+// forever. versionCode is derived from the same semver so it always increases.
+const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const semver = String(pkg.version)
+  .split(/[.+-]/)
+  .slice(0, 3)
+  .map((part) => parseInt(part, 10) || 0);
+const versionName = semver.join(".");
+const versionCode = Math.max(1, semver[0] * 10000 + semver[1] * 100 + semver[2]);
+
+const gradlePath = path.join(root, "android", "app", "build.gradle");
+let gradle = fs.readFileSync(gradlePath, "utf8");
+const before = gradle;
+gradle = gradle
+  .replace(/versionCode\s+\d+/, `versionCode ${versionCode}`)
+  .replace(/versionName\s+"[^"]*"/, `versionName "${versionName}"`);
+if (gradle === before) {
+  console.warn("Could not find versionCode/versionName in android/app/build.gradle.");
+} else {
+  fs.writeFileSync(gradlePath, gradle);
+}
+console.log(
+  `Android setup applied: sounds in res/raw, permissions in manifest, version ${versionName} (${versionCode}).`
+);

@@ -679,17 +679,28 @@ footer .c { margin-left: auto; }
 :root:root .list li.now .tag { color: #fff; }
 :root:root .list li.now .bar { background: #fff; }
 
-/* Day navigation and the recording-reminder alert follow the same original
-   palette. The header is deliberately left maroon/gold. */
-:root:root nav .grp span { color: #0a1930; }
-:root:root nav .chip {
+/* Day navigation and the recording-reminder alert use the initial navy / blue
+   palette. The maroon/gold header is deliberately left as it is. */
+:root:root body {
+  background:
+    linear-gradient(#eee, #eee) 0 100% / 100% calc(100% - var(--cut, 0px)) no-repeat,
+    radial-gradient(circle at 12% 15%, rgba(10, 25, 48, 0.16), transparent 40%),
+    radial-gradient(circle at 90% 10%, rgba(0, 122, 255, 0.22), transparent 42%),
+    radial-gradient(circle at 70% 98%, rgba(10, 25, 48, 0.1), transparent 48%),
+    linear-gradient(135deg, #f7f9fc, #e9eef5);
+  color: #0a1930;
+}
+:root:root .grp span { color: #0a1930; }
+:root:root .chip {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   background: #fff;
   border-color: #d6d6d6;
   box-shadow: 0 1px 3px rgba(10, 25, 48, 0.12);
   color: #0a1930;
 }
-:root:root nav .chip[aria-pressed="true"] {
-  background: #007aff;
+:root:root .chip[aria-pressed="true"] {
+  background: #0a1930;
   border-color: #0a1930;
   box-shadow: 0 1px 3px rgba(10, 25, 48, 0.2);
   color: #fff;
@@ -698,13 +709,13 @@ footer .c { margin-left: auto; }
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background: #fff;
-  border-color: #d6d6d6;
-  border-left-color: #007aff;
+  border: 1.5px solid #d6d6d6;
+  border-left: 5px solid #007aff;
   box-shadow: 0 1px 3px rgba(10, 25, 48, 0.14);
   color: #0a1930;
 }
-:root:root .alert b { color: #e11d48; }
-:root:root .alert button { background: #ff4600; color: #fff; }
+:root:root .alert b { color: #0a1930; }
+:root:root .alert button { background: #007aff; color: #fff; }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 720px) {
