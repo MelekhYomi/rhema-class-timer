@@ -89,7 +89,7 @@ jobs:
           {
             "version": "${VERSION}",
             "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-            "notes": "Updated maroon, gold and navy colour theme across the app.",
+            "notes": "Restored the original navy, grey and blue interface colours on the day navigation and recording-reminder banner.",
             "windows": { "url": "https://github.com/${REPO}/releases/latest/download/RhemaClassTimer-Setup-${VERSION}.exe" },
             "android": { "url": "https://github.com/${REPO}/releases/latest/download/RhemaClassTimer-${VERSION}.apk" },
             "web": { "url": "https://github.com/${REPO}/releases/latest" }
@@ -102,13 +102,11 @@ jobs:
           tag_name: v${{ steps.meta.outputs.version }}
           name: Rhema Class Timer v${{ steps.meta.outputs.version }}
           body: |
-            New maroon and gold interface with a live schedule, next-bell countdown and bell time offset.
+            Restored the original interface colours on the day navigation and the recording-reminder banner.
 
-            - Bell time offset: shift every bell earlier or later by minutes
-            - Live schedule with the current session highlighted
-            - Next-bell countdown on the clock card
-            - Red "START RECORDING NOW" warning at every session start
-            - Amber "STOP RECORDING NOW" warning at every session end
-            - Feedback form and Check for updates in the app
+            - Day chips now use the original navy / grey / blue palette (white chips, blue active chip)
+            - Recording-reminder banner now uses a white card with a blue left rule
+            - Header keeps the maroon and gold band, unchanged
+            - Windows installer and Android APK rebuilt from the same source
           files: release-files/*
           fail_on_unmatched_files: true

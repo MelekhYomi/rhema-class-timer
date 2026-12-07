@@ -1,7 +1,7 @@
 {
   "name": "rhema-class-timer",
   "productName": "Rhema Class Timer",
-  "version": "1.1.8",
+  "version": "1.1.9",
   "description": "Rhema Nigeria class bell timer for web, Windows and Android",
   "author": "Rhema Nigeria",
   "private": true,
