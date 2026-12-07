@@ -89,7 +89,7 @@ jobs:
           {
             "version": "${VERSION}",
             "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-            "notes": "Restored the original navy, grey and blue interface colours on the day navigation and recording-reminder banner. Android builds now report the same version as the rest of the app.",
+            "notes": "Final colour theme: maroon and gold header with the navy, grey and blue interface below it.",
             "windows": { "url": "https://github.com/${REPO}/releases/latest/download/RhemaClassTimer-Setup-${VERSION}.exe" },
             "android": { "url": "https://github.com/${REPO}/releases/latest/download/RhemaClassTimer-${VERSION}.apk" },
             "web": { "url": "https://github.com/${REPO}/releases/latest" }
@@ -102,12 +102,12 @@ jobs:
           tag_name: v${{ steps.meta.outputs.version }}
           name: Rhema Class Timer v${{ steps.meta.outputs.version }}
           body: |
-            Restored the original interface colours on the day navigation and the recording-reminder banner.
+            Final colour theme: the maroon and gold header stays, and the rest of the app uses the navy, grey and blue interface.
 
-            - Day chips now use the original navy / grey / blue palette (white chips, blue active chip)
-            - Recording-reminder banner now uses a white card with a blue left rule
-            - Header keeps the maroon and gold band, unchanged
+            - Clock card in navy with the blue time and a blue border
+            - Blue Ring bell and blue active day chip
+            - Schedule panel in navy with alternating light rows
+            - Neutral light background with navy footer buttons
             - Windows installer and Android APK rebuilt from the same source
-            - Android builds now take their version from package.json, so the in-app update check stays in step with the current release
           files: release-files/*
           fail_on_unmatched_files: true
